@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from "react";
@@ -12,9 +11,14 @@ import { useToast } from "@/hooks/use-toast";
 
 export function ChatInterface() {
   const [input, setInput] = useState("");
+  const [mounted, setMounted] = useState(false);
   const { messages, addMessage, documents, isProcessing, setIsProcessing } = useAppStore();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -91,7 +95,7 @@ export function ChatInterface() {
               <div className={msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}>
                 <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
                 <p className="text-[10px] mt-1 opacity-40 text-right">
-                  {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {mounted ? msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
                 </p>
               </div>
               {msg.role === 'user' && (
