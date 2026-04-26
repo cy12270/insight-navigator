@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-analytics",
+      "description": "Abstract data visualization showing connections and insights",
+      "imageUrl": "https://picsum.photos/seed/analytics1/1200/800",
+      "imageHint": "abstract data"
+    },
+    {
+      "id": "doc-thumbnail",
+      "description": "Generic document icon placeholder",
+      "imageUrl": "https://picsum.photos/seed/doc/200/200",
+      "imageHint": "document paper"
+    }
+  ]
+}
