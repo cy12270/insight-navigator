@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState } from "react";
 import { useAppStore, Document } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,8 +12,58 @@ import { summarizeUploadedDocument } from "@/ai/flows/summarize-uploaded-documen
 import { useToast } from "@/hooks/use-toast";
 
 export function DocumentSidebar() {
-  const { documents, addDocument, removeDocument, addMessage, setIsProcessing } = useAppStore();
+  const { documents, addDocument, removeDocument, addMessage, isProcessing, setIsProcessing } = useAppStore();
   const { toast } = useToast();
+  const [url, setUrl] = useState("");
+  const [isUrlLoading, setIsUrlLoading] = useState(false);
+
+  const handleAddUrl = async () => {
+    if (!url.trim()) {
+      toast({ title: "Enter a URL", description: "Paste a web page URL before clicking Add." });
+      return;
+    }
+
+    let normalizedUrl: string;
+    try {
+      normalizedUrl = new URL(url.trim()).toString();
+    } catch {
+      toast({ variant: "destructive", title: "Invalid URL", description: "Please enter a valid web page address." });
+      return;
+    }
+
+    setIsUrlLoading(true);
+    setIsProcessing(true);
+
+    try {
+      const response = await fetch("/api/fetch-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: normalizedUrl }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch URL");
+      }
+
+      const data = await response.json();
+      const newDoc: Document = {
+        id: Math.random().toString(36).slice(2, 2 + 9),
+        name: data.title || normalizedUrl,
+        content: data.content,
+        size: `${Math.max(1, Math.round(data.content.length / 1024))} KB`,
+        uploadedAt: new Date().toLocaleDateString(),
+        type: "text/html",
+      };
+      addDocument(newDoc);
+      setUrl("");
+      toast({ title: "URL Added", description: `Imported content from ${new URL(data.sourceUrl).host}.` });
+    } catch (error) {
+      toast({ variant: "destructive", title: "URL Import Failed", description: "Unable to fetch readable content from that page." });
+    } finally {
+      setIsUrlLoading(false);
+      setIsProcessing(false);
+    }
+  };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -22,7 +73,7 @@ export function DocumentSidebar() {
     reader.onload = (event) => {
       const content = event.target?.result as string;
       const newDoc: Document = {
-        id: Math.random().toString(36).substr(2, 9),
+        id: Math.random().toString(36).slice(2, 2 + 9),
         name: file.name,
         content: content,
         size: `${(file.size / 1024).toFixed(1)} KB`,
@@ -84,6 +135,22 @@ export function DocumentSidebar() {
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Search documents..." className="pl-9 h-9 bg-background/50" />
         </div>
+        <div className="relative">
+          <Input
+            placeholder="Paste a web page URL..."
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            className="pr-24 h-9 bg-background/50"
+          />
+          <Button
+            size="sm"
+            className="absolute right-1 top-1/2 -translate-y-1/2"
+            onClick={handleAddUrl}
+            disabled={isUrlLoading || isProcessing}
+          >
+            Add
+          </Button>
+        </div>
       </div>
 
       <ScrollArea className="flex-1">
@@ -97,11 +164,11 @@ export function DocumentSidebar() {
             documents.map((doc) => (
               <Card key={doc.id} className="p-3 group hover:border-accent/50 transition-colors bg-secondary/20">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3 overflow-hidden">
+                  <div className="flex items-center gap-3 overflow-hidden min-w-0">
                     <div className="p-2 rounded-lg bg-background flex-shrink-0">
                       <FileText className="w-4 h-4 text-accent" />
                     </div>
-                    <div className="overflow-hidden">
+                    <div className="overflow-hidden min-w-0 w-44">
                       <p className="text-sm font-medium truncate">{doc.name}</p>
                       <p className="text-[10px] text-muted-foreground">{doc.size} • {doc.uploadedAt}</p>
                     </div>
