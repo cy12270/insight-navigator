@@ -7,7 +7,7 @@
  * - AskDocumentQAndAOutput - The return type for the askDocumentQAndA function.
  */
 
-import {ai} from '@/ai/genkit';
+import {ai, runPromptWithFallback} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const AskDocumentQAndAInputSchema = z.object({
@@ -44,7 +44,7 @@ const askDocumentQAndAFlow = ai.defineFlow(
     outputSchema: AskDocumentQAndAOutputSchema,
   },
   async (input) => {
-    const {output} = await prompt(input);
+    const {output} = await runPromptWithFallback(prompt, input);
     return output!;
   }
 );

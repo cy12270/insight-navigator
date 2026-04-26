@@ -7,7 +7,7 @@
  * - SummarizeDocumentOutput - The return type for the summarizeUploadedDocument function.
  */
 
-import { ai } from '@/ai/genkit';
+import { ai, runPromptWithFallback } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const SummarizeDocumentInputSchema = z.object({
@@ -53,7 +53,7 @@ const summarizeUploadedDocumentFlow = ai.defineFlow(
     outputSchema: SummarizeDocumentOutputSchema,
   },
   async (input) => {
-    const { output } = await summarizationPrompt(input);
+    const { output } = await runPromptWithFallback(summarizationPrompt, input);
     return output!;
   },
 );
